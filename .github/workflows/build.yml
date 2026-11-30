@@ -1,0 +1,31 @@
+name: Build GravNet OS
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-floppy-image:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Open Watcom 2.0 (DOS 16-bit target)
+        uses: open-watcom/setup-watcom@v1
+        with:
+          version: "2.0"
+          target: "dos"
+
+      - name: Build boot.bin, kernel.exe, and gravnet.img
+        run: make gravnet.img
+
+      - name: Upload gravnet.img artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gravnet-floppy-image
+          path: |
+            gravnet.img
+            kernel.map
