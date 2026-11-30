@@ -1,0 +1,9 @@
+{
+    "[asm]": { "editor.formatOnSave": false },
+    "[assembly]": { "editor.formatOnSave": false },
+    "[masm]": { "editor.formatOnSave": false },
+    "[nasm]": { "editor.formatOnSave": false },
+    "[asm-intel-x86-generic]": { "editor.formatOnSave": false },
+    "[x86-and-x86_64-assembly]": { "editor.formatOnSave": false },
+    "[x86_64-assembly]": { "editor.formatOnSave": false }
+}

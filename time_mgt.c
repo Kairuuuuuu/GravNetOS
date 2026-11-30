@@ -63,15 +63,18 @@ static void print_u16(unsigned int val) {
 }
 
 /*
- * Software 32-bit by 16-bit unsigned integer division.
+ * Software 32-bit by 16-bit unsigned integer division with optional remainder.
  * Avoids compiler runtime helper calls (__U4D) in freestanding 16-bit mode.
  */
-static unsigned int div_u32_u16(unsigned long num, unsigned int den) {
+static unsigned int divmod_u32_u16(unsigned long num, unsigned int den, unsigned int *rem_out) {
     unsigned long q = 0UL;
     unsigned long r = 0UL;
     int i;
 
     if (den == 0) {
+        if (rem_out != 0) {
+            *rem_out = 0;
+        }
         return 0;
     }
     for (i = 0; i < 32; i++) {
@@ -85,6 +88,9 @@ static unsigned int div_u32_u16(unsigned long num, unsigned int den) {
             r -= (unsigned long)den;
             q |= 1UL;
         }
+    }
+    if (rem_out != 0) {
+        *rem_out = (unsigned int)r;
     }
     return (unsigned int)q;
 }
@@ -104,7 +110,8 @@ void time_print(void) {
     unsigned int min;
     unsigned int sec;
     unsigned long ticks;
-    unsigned int total_sec;
+    unsigned int rem_ticks;
+    unsigned int rem_sec;
 
     bios_get_rtc_time();
 
@@ -113,13 +120,13 @@ void time_print(void) {
         min = bcd_to_bin(rtc_bcd_min);
         sec = bcd_to_bin(rtc_bcd_sec);
     } else {
-        /* Fallback: convert BIOS timer ticks since midnight (~18.2 ticks/sec) */
+        /* Fallback: convert BIOS timer ticks since midnight (~18 ticks/sec) */
         ticks = read_ticks_u32();
-        /* Divide by 18 (approx 18.206 Hz) without exceeding 16-bit quotient */
-        total_sec = div_u32_u16(ticks, 18);
-        sec = total_sec % 60;
-        min = (total_sec / 60) % 60;
-        hr  = (total_sec / 3600) % 24;
+        /* 18 ticks/sec * 3600 sec/hr = 64800 ticks/hr (fits in 16-bit uint) */
+        hr = divmod_u32_u16(ticks, 64800U, &rem_ticks) % 24U;
+        rem_sec = rem_ticks / 18U;
+        min = (rem_sec / 60U) % 60U;
+        sec = rem_sec % 60U;
     }
 
     kbd_puts("System Time: ");
@@ -174,7 +181,7 @@ void uptime_print(void) {
     }
 
     /* 18.2 ticks/sec -> multiply by 5 via shift+add, then divide by 91 */
-    seconds = div_u32_u16((elapsed << 2) + elapsed, 91);
+    seconds = divmod_u32_u16((elapsed << 2) + elapsed, 91U, 0);
 
     kbd_puts("System Uptime: ");
     print_u16(seconds);

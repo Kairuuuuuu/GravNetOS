@@ -30,35 +30,36 @@ where wlink >nul 2>&1 || (
 
 echo [1/4] Assembling Stage-1 Bootloader (boot.asm)...
 wasm -0 -zq boot.asm -fo=boot.obj
-if errorlevel 1 exit /b 1
+if %errorlevel% neq 0 exit /b 1
 wlink FORMAT RAW BIN OPTION QUIET FILE boot.obj NAME boot.bin
-if errorlevel 1 exit /b 1
+if %errorlevel% neq 0 exit /b 1
 
 echo [2/4] Assembling 16-bit kernel and hardware ISR modules...
 wasm -0 -zq kentry.asm -fo=kentry.obj
-if errorlevel 1 exit /b 1
+if %errorlevel% neq 0 exit /b 1
 wasm -0 -zq io_kbd_asm.asm -fo=io_kbd_asm.obj
-if errorlevel 1 exit /b 1
+if %errorlevel% neq 0 exit /b 1
 wasm -0 -zq mem_mgt_asm.asm -fo=mem_mgt_asm.obj
-if errorlevel 1 exit /b 1
+if %errorlevel% neq 0 exit /b 1
 
 echo [3/4] Compiling freestanding 16-bit C modules (Small Model, cdecl)...
 wcc -0 -ms -ecc -s -zl -os -zq kernel.c -fo=kernel.obj
-if errorlevel 1 exit /b 1
+if %errorlevel% neq 0 exit /b 1
 wcc -0 -ms -ecc -s -zl -os -zq time_mgt.c -fo=time_mgt.obj
-if errorlevel 1 exit /b 1
+if %errorlevel% neq 0 exit /b 1
 wcc -0 -ms -ecc -s -zl -os -zq io_kbd.c -fo=io_kbd.obj
-if errorlevel 1 exit /b 1
+if %errorlevel% neq 0 exit /b 1
 wcc -0 -ms -ecc -s -zl -os -zq mem_mgt.c -fo=mem_mgt.obj
-if errorlevel 1 exit /b 1
+if %errorlevel% neq 0 exit /b 1
 wcc -0 -ms -ecc -s -zl -os -zq file_mgt.c -fo=file_mgt.obj
-if errorlevel 1 exit /b 1
+if %errorlevel% neq 0 exit /b 1
 
 echo [4/4] Linking kernel.exe and building gravnet.img...
 wlink FORMAT DOS OPTION DOSSEG, NODEFAULTLIBS, QUIET, MAP=kernel.map NAME kernel.exe FILE kentry.obj, kernel.obj, time_mgt.obj, io_kbd.obj, io_kbd_asm.obj, mem_mgt.obj, mem_mgt_asm.obj, file_mgt.obj
-if errorlevel 1 exit /b 1
+if %errorlevel% neq 0 exit /b 1
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$ErrorActionPreference='Stop';" ^
   "$d=(Get-Location).Path;" ^
   "$b=[IO.File]::ReadAllBytes((Join-Path $d 'boot.bin'));" ^
   "$k=[IO.File]::ReadAllBytes((Join-Path $d 'kernel.exe'));" ^
@@ -75,7 +76,7 @@ if errorlevel 1 exit /b 1
 
 if /I "%1"=="run" (
     echo Launching GravNet OS in QEMU...
-    qemu-system-i386 -fda gravnet.img -boot a
+    qemu-system-i386 -fda gravnet.img -boot a -rtc base=localtime
 )
 
 endlocal

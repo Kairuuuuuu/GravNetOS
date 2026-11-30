@@ -36,7 +36,7 @@ gravnet.img: boot.bin kernel.exe build_image.py
 	$(PYTHON) build_image.py boot.bin kernel.exe gravnet.img
 
 run: gravnet.img
-	$(QEMU) -fda gravnet.img -boot a
+	$(QEMU) -fda gravnet.img -boot a -rtc base=localtime
 
 clean:
 	rm -f *.obj *.bin *.exe *.map *.img

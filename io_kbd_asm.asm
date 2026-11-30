@@ -49,6 +49,7 @@ kbd_isr_stub:
     mov ax, cs:kbd_kernel_ds
     mov ds, ax
     mov es, ax
+    cld
 
     ; Read hardware scancode from keyboard data port 60h
     in al, 60h
@@ -76,12 +77,14 @@ kbd_isr_stub:
 kbd_bios_putc PROC
     push ax
     push bx
+    push bp
 
     mov al, kbd_out_char
     mov ah, 0Eh
-    mov bh, 00h
+    mov bx, 000Fh
     int 10h
 
+    pop bp
     pop bx
     pop ax
     ret

@@ -4,7 +4,7 @@
 ; Architecture: 16-bit x86 Real Mode (8086), SMALL Memory Model, C Calling Conv
 ;
 ; Responsibilities:
-;   - Entry point (_start_kernel) that initializes DS/ES to DGROUP and calls kernel_main()
+;   - Entry point (_start_kernel) that initializes DS/ES/SS to DGROUP and calls kernel_main()
 ;   - Screen clearing and cursor positioning via BIOS INT 10h
 ;   - CMOS Real-Time Clock (RTC) time/date queries via BIOS INT 1Ah
 ;   - BIOS system tick counter query via INT 1Ah AH=00h
@@ -61,10 +61,20 @@ PUBLIC bios_halt
 ; _start_kernel: Entry point jumped to by boot.asm after MZ relocation
 ; ----------------------------------------------------------------------------
 _start_kernel PROC
-    ; Point DS and ES to the kernel's DGROUP data segment
+    ; Point DS, ES, and SS to DGROUP (required by Small memory model)
     mov ax, @data
+    mov bx, ss
+    sub bx, ax                  ; Paragraph offset of STACK from DGROUP
+    mov cl, 4
+    shl bx, cl                  ; Convert paragraph delta to byte offset
+    add bx, sp                  ; Stack top offset relative to DGROUP
+
+    cli
+    mov ss, ax
+    mov sp, bx
     mov ds, ax
     mov es, ax
+    sti
 
     ; Ensure forward string operations for all C and ASM code
     cld
@@ -79,7 +89,8 @@ kernel_halt_loop:
 _start_kernel ENDP
 
 ; ----------------------------------------------------------------------------
-; bios_clear_screen: Clears 80x25 text screen and resets cursor to (0, 0)
+; bios_clear_screen: Clears 80x25 text screen (bright white on black),
+;                    sets underline cursor, and resets cursor to (0, 0)
 ; ----------------------------------------------------------------------------
 bios_clear_screen PROC
     push ax
@@ -87,11 +98,16 @@ bios_clear_screen PROC
     push cx
     push dx
 
-    ; Scroll entire screen up (AL=00h clears window) with attribute 07h (gray on black)
+    ; Scroll entire screen up (AL=00h clears window) with attribute 0Fh (bright white on black)
     mov ax, 0600h
-    mov bh, 07h
+    mov bh, 0Fh
     xor cx, cx                  ; Top-left row=0, col=0
     mov dx, 184Fh               ; Bottom-right row=24 (18h), col=79 (4Fh)
+    int 10h
+
+    ; Set crisp underline hardware cursor (scanlines 13..14 in 8x16 VGA text mode)
+    mov ah, 01h
+    mov cx, 0D0Eh
     int 10h
 
     ; Move hardware cursor to row=0, col=0 on video page 0

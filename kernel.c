@@ -126,29 +126,30 @@ static int parse_nonneg_int(char *s, int *out_val) {
     return 1;
 }
 
+/* ---------------- Console UI Formatting Helpers ---------------- */
+
+static void ui_print_boot_status(void) {
+    kbd_puts("[BOOT] Kernel loaded. Static memory & RAM file arrays ready.\n");
+}
+
+static void ui_print_header(void) {
+    kbd_puts("[I/O] Custom INT 09H keyboard ISR installed.\n\n\n");
+    kbd_puts("GravNet OS v");
+    kbd_puts(GRAVNET_VERSION);
+    kbd_puts(" - Type 'help' for available commands.\n\n\n");
+}
+
+static void ui_print_prompt(void) {
+    kbd_puts("GravNet> ");
+}
+
 /* ---------------- Built-in Kernel Command Handlers ---------------- */
 
 static void cmd_help(void) {
     kbd_puts("GravNet OS Commands:\n");
-    kbd_puts("  [Kernel & Time]\n");
-    kbd_puts("    help                   - Show this command list\n");
-    kbd_puts("    time                   - Display CMOS RTC system time\n");
-    kbd_puts("    date                   - Display CMOS RTC system date\n");
-    kbd_puts("    uptime                 - Display elapsed time since boot\n");
-    kbd_puts("    info                   - Show kernel, BIOS RAM, and module stats\n");
-    kbd_puts("    echo <text>            - Print text to console\n");
-    kbd_puts("    clear | cls            - Clear the screen\n");
-    kbd_puts("    reboot | halt          - Reboot or halt the machine\n");
-    kbd_puts("  [Memory Management - First-Fit]\n");
-    kbd_puts("    alloc <size>           - Allocate <size> bytes via First-Fit\n");
-    kbd_puts("    free <index>           - Free block at pool <index>\n");
-    kbd_puts("    mem                    - Print static memory pool partition map\n");
-    kbd_puts("    memwrite <idx> <text>  - Write string into allocated block\n");
-    kbd_puts("    memread <idx>          - Read string from allocated block\n");
-    kbd_puts("  [File Management - RAM Virtual Disk]\n");
-    kbd_puts("    ls | dir               - List virtual disk directory entries\n");
-    kbd_puts("    write <file> <text>    - Write text to a RAM directory entry\n");
-    kbd_puts("    read <file>            - Read text from a RAM directory entry\n");
+    kbd_puts("  help | time | date | uptime | info | echo <text> | clear | reboot | halt\n");
+    kbd_puts("  alloc <size> | free <index> | mem | memwrite <idx> <text> | memread <idx>\n");
+    kbd_puts("  ls | write <filename> <text> | read <filename>\n");
 }
 
 static void cmd_info(void) {
@@ -386,20 +387,15 @@ void kernel_main(void) {
     mem_init();
     file_init();
     time_init();
-
-    kbd_puts("[BOOT] Kernel loaded. Static memory & RAM file arrays ready.\n");
+    ui_print_boot_status();
 
     /* 2. Replace BIOS INT 09h keyboard handler with custom ISR */
     kbd_init();
-    kbd_puts("[I/O] Custom INT 09H keyboard ISR installed.\n\n");
-
-    kbd_puts("GravNet OS v");
-    kbd_puts(GRAVNET_VERSION);
-    kbd_puts(" - Type 'help' for available commands.\n\n");
+    ui_print_header();
 
     /* 3. Interactive command prompt loop */
     while (1) {
-        kbd_puts("GravNet> ");
+        ui_print_prompt();
         kbd_readline(cmd_buf, CMD_BUF_SIZE);
         dispatch_command(cmd_buf);
     }

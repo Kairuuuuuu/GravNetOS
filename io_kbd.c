@@ -107,6 +107,10 @@ char kbd_getchar(void) {
 }
 
 void kbd_putc(char c) {
+    if (c == '\n') {
+        kbd_out_char = '\r';
+        kbd_bios_putc();
+    }
     kbd_out_char = (unsigned char)c;
     kbd_bios_putc();
 }
@@ -114,9 +118,6 @@ void kbd_putc(char c) {
 void kbd_puts(char *str) {
     int i = 0;
     while (str[i] != '\0') {
-        if (str[i] == '\n') {
-            kbd_putc('\r');
-        }
         kbd_putc(str[i]);
         i++;
     }
@@ -130,7 +131,6 @@ void kbd_readline(char *buf, int max_len) {
         c = kbd_getchar();
 
         if (c == '\n') {
-            kbd_putc('\r');
             kbd_putc('\n');
             buf[i] = '\0';
             return;
